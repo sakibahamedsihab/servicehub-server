@@ -148,7 +148,8 @@ export async function cancelBooking(req: Request, res: Response): Promise<void> 
     return;
   }
 
-  const transitions = role === "vendor" ? VENDOR_TRANSITIONS : CUSTOMER_TRANSITIONS;
+  const actingRole = booking.customerId === userId ? "customer" : "vendor";
+  const transitions = actingRole === "vendor" ? VENDOR_TRANSITIONS : CUSTOMER_TRANSITIONS;
   if (!transitions[booking.status].includes("cancelled")) {
     res.status(422).json({ error: `Cannot cancel a booking with status: ${booking.status}` });
     return;

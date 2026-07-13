@@ -17,12 +17,11 @@ const router = Router();
 router.post(
   "/",
   verifyToken,
-  requireRole("customer"),
   validate(createBookingSchema.shape.body),
   createBooking
 );
 
-router.get("/my",     verifyToken, requireRole("customer"), getMyBookings);
+router.get("/my",     verifyToken, getMyBookings);
 router.get("/vendor", verifyToken, requireRole("vendor"),   getVendorBookings);
 
 router.patch(

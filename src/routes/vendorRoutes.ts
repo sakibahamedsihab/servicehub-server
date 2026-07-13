@@ -9,6 +9,11 @@ import {
   createVendorProfile,
   updateVendorProfile,
 } from "../controllers/vendorController";
+import {
+  getAvailability,
+  setAvailability,
+} from "../controllers/availabilityController";
+import { setAvailabilitySchema } from "../schemas/availability.schema";
 
 const router = Router();
 
@@ -31,6 +36,16 @@ router.put(
   requireRole("vendor"),
   validate(updateVendorProfileSchema.shape.body),
   updateVendorProfile
+);
+
+router.get("/:vendorId/availability", getAvailability);
+
+router.put(
+  "/:vendorId/availability",
+  verifyToken,
+  requireRole("vendor"),
+  validate(setAvailabilitySchema.shape.body),
+  setAvailability
 );
 
 export default router;

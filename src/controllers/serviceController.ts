@@ -8,6 +8,7 @@ import type { BookingStatus } from "../models/Booking";
 export async function listServices(req: Request, res: Response): Promise<void> {
   const {
     category,
+    vendorId,
     minPrice,
     maxPrice,
     sort  = "createdAt",
@@ -17,6 +18,7 @@ export async function listServices(req: Request, res: Response): Promise<void> {
 
   const filter: Record<string, unknown> = { isActive: true };
   if (category) filter.categoryId = category;
+  if (vendorId) filter.vendorId = vendorId;
   if (minPrice || maxPrice) {
     filter.price = {
       ...(minPrice ? { $gte: parseFloat(minPrice) } : {}),
@@ -135,7 +137,7 @@ export async function getServiceSlots(req: Request, res: Response): Promise<void
   if (!avail) { res.json({ slots: [] }); return; }
 
   // Check date-specific exceptions first
-  const exception = avail.exceptions.find((e) => e.date === date);
+  const exception = (avail.exceptions || []).find((e) => e.date === date);
   let daySlots: { startTime: string; endTime: string }[] = [];
 
   if (exception) {
@@ -143,9 +145,9 @@ export async function getServiceSlots(req: Request, res: Response): Promise<void
     daySlots = exception.slots ?? [];
   } else {
     const dayOfWeek = new Date(`${date}T12:00:00`).getDay();
-    const day = avail.regularHours.find((d) => d.dayOfWeek === dayOfWeek);
+    const day = (avail.regularHours || []).find((d) => d.dayOfWeek === dayOfWeek);
     if (!day?.isAvailable) { res.json({ slots: [] }); return; }
-    daySlots = day.slots;
+    daySlots = day.slots || [];
   }
 
   // Get already-booked start times for this vendor/date (only active statuses)

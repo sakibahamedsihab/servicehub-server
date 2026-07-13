@@ -10,7 +10,6 @@ const router = Router();
 router.post(
   "/",
   verifyToken,
-  requireRole("customer"),
   validate(createReviewSchema.shape.body),
   createReview
 );

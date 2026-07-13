@@ -13,11 +13,7 @@ import vendorRoutes  from "./routes/vendorRoutes";
 import serviceRoutes from "./routes/serviceRoutes";
 import bookingRoutes from "./routes/bookingRoutes";
 import reviewRoutes  from "./routes/reviewRoutes";
-
-import {
-  adminListVendors,
-  adminVerifyVendor,
-} from "./controllers/vendorController";
+import adminRoutes   from "./routes/adminRoutes";
 
 const app  = express();
 const PORT = process.env.PORT || 5000;
@@ -45,9 +41,7 @@ app.use("/api/services", serviceRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/reviews",  reviewRoutes);
 
-// ── Admin Routes (inline — small surface) ────────────────────
-app.get(  "/api/admin/vendors",          verifyToken, requireRole("admin"), adminListVendors);
-app.patch("/api/admin/vendors/:id/verify", verifyToken, requireRole("admin"), adminVerifyVendor);
+app.use("/api/admin", adminRoutes);
 
 // ── Global Error Handler ──────────────────────────────────────
 app.use(errorHandler);
