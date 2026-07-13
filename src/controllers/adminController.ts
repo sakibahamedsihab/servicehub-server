@@ -1,11 +1,11 @@
 import type { Request, Response } from "express";
 import { ObjectId } from "mongodb";
 import { collections } from "../db/collections";
-import mongoClient from "../db/mongo";
+import { getDb } from "../config/mongo";
 
 // GET /api/admin/stats
 export async function getStats(req: Request, res: Response): Promise<void> {
-  const db = mongoClient.db();
+  const db = getDb();
   
   // Count basic metrics
   const [totalUsers, totalVendors, totalBookings] = await Promise.all([
