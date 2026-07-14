@@ -16,6 +16,9 @@ export async function listServices(req: Request, res: Response): Promise<void> {
     limit = "12",
   } = req.query as Record<string, string>;
 
+  const pageInt = Math.max(1, parseInt(page) || 1);
+  const limitInt = Math.min(50, Math.max(1, parseInt(limit) || 12));
+
   const filter: Record<string, unknown> = { isActive: true };
   if (category) filter.categoryId = category;
   if (vendorId) filter.vendorId = vendorId;
@@ -33,19 +36,19 @@ export async function listServices(req: Request, res: Response): Promise<void> {
     createdAt: { createdAt: -1 },
   };
   const sortQuery = sortMap[sort] ?? { createdAt: -1 };
-  const skip = (parseInt(page) - 1) * parseInt(limit);
+  const skip = (pageInt - 1) * limitInt;
 
   const [services, total] = await Promise.all([
     collections.services()
       .find(filter)
       .sort(sortQuery)
       .skip(skip)
-      .limit(parseInt(limit))
+      .limit(limitInt)
       .toArray(),
     collections.services().countDocuments(filter),
   ]);
 
-  res.json({ services, total, page: parseInt(page), limit: parseInt(limit) });
+  res.json({ services, total, page: pageInt, limit: limitInt });
 }
 
 // GET /api/services/:id — single service (public)
@@ -104,6 +107,17 @@ export async function deleteService(req: Request, res: Response): Promise<void> 
   const service = await collections.services().findOne({ _id: new ObjectId(id) });
   if (!service) { res.status(404).json({ error: "Service not found" }); return; }
   if (service.vendorId !== req.user!.id) { res.status(403).json({ error: "Forbidden — not your service" }); return; }
+
+  // Check for active bookings
+  const activeBookings = await collections.bookings().findOne({
+    serviceId: id,
+    status: { $in: ["pending", "confirmed"] },
+  });
+
+  if (activeBookings) {
+    res.status(409).json({ error: "Cannot delete service while there are pending or confirmed bookings. Please complete or cancel them first." });
+    return;
+  }
 
   await collections.services().updateOne(
     { _id: new ObjectId(id) },

@@ -33,30 +33,56 @@ export async function createReview(req: Request, res: Response): Promise<void> {
     createdAt: now,
   });
 
-  // Update service rating (running average)
+  // Update service rating (running average) atomically
   const svcOid = ObjectId.isValid(booking.serviceId) ? new ObjectId(booking.serviceId) : null;
   if (svcOid) {
-    const service = await collections.services().findOne({ _id: svcOid });
-    if (service) {
-      const newCount  = service.reviewCount + 1;
-      const newRating = (service.rating * service.reviewCount + rating) / newCount;
-      await collections.services().updateOne(
-        { _id: svcOid },
-        { $set: { rating: Math.round(newRating * 10) / 10, reviewCount: newCount, updatedAt: now } }
-      );
-    }
-  }
-
-  // Update vendor profile rating
-  const vendor = await collections.vendorProfiles().findOne({ userId: booking.vendorId });
-  if (vendor) {
-    const newCount  = vendor.reviewCount + 1;
-    const newRating = (vendor.rating * vendor.reviewCount + rating) / newCount;
-    await collections.vendorProfiles().updateOne(
-      { userId: booking.vendorId },
-      { $set: { rating: Math.round(newRating * 10) / 10, reviewCount: newCount, updatedAt: now } }
+    await collections.services().updateOne(
+      { _id: svcOid },
+      [
+        {
+          $set: {
+            rating: {
+              $round: [
+                {
+                  $divide: [
+                    { $add: [{ $multiply: [{ $ifNull: ["$rating", 0] }, { $ifNull: ["$reviewCount", 0] }] }, rating] },
+                    { $add: [{ $ifNull: ["$reviewCount", 0] }, 1] }
+                  ]
+                },
+                1 // 1 decimal place
+              ]
+            },
+            reviewCount: { $add: [{ $ifNull: ["$reviewCount", 0] }, 1] },
+            updatedAt: now
+          }
+        }
+      ]
     );
   }
+
+  // Update vendor profile rating atomically
+  await collections.vendorProfiles().updateOne(
+    { userId: booking.vendorId },
+    [
+      {
+        $set: {
+          rating: {
+            $round: [
+              {
+                $divide: [
+                  { $add: [{ $multiply: [{ $ifNull: ["$rating", 0] }, { $ifNull: ["$reviewCount", 0] }] }, rating] },
+                  { $add: [{ $ifNull: ["$reviewCount", 0] }, 1] }
+                ]
+              },
+              1
+            ]
+          },
+          reviewCount: { $add: [{ $ifNull: ["$reviewCount", 0] }, 1] },
+          updatedAt: now
+        }
+      }
+    ]
+  );
 
   res.status(201).json({ _id: result.insertedId });
 }

@@ -32,6 +32,12 @@ export async function ensureIndexes(): Promise<void> {
     { key: { status: 1 } },
     // compound: slot conflict check
     { key: { vendorId: 1, date: 1, status: 1 } },
+    // unique compound: prevent exact same time double bookings (race condition safety)
+    { 
+      key: { vendorId: 1, date: 1, startTime: 1 },
+      unique: true,
+      partialFilterExpression: { status: { $in: ["pending", "confirmed"] } }
+    },
   ]);
 
   await db.collection("reviews").createIndexes([
