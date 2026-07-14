@@ -10,7 +10,7 @@ export async function getStats(req: Request, res: Response): Promise<void> {
   // Count basic metrics
   const [totalUsers, totalVendors, totalBookings] = await Promise.all([
     db.collection("user").countDocuments(),
-    collections.vendorProfiles().countDocuments(),
+    collections.vendorProfiles().countDocuments({ isVerified: true }),
     collections.bookings().countDocuments(),
   ]);
 
